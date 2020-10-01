@@ -49,7 +49,7 @@ server:
         max-age: PT600S
         # session 的 cookie name, 默认为: JSESSIONID
         name: SID
-security:
+ums:
   client:
     # session 设置
     session:
