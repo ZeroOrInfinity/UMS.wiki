@@ -2,7 +2,7 @@
 ####  简单配置: 不对 remember-me 进行任何配置, 会使用默认值.
 ####  详细配置: `demo 模块 -> `[basic-detail-example](https://github.com/ZeroOrInfinity/UMS/tree/master/demo/basic-detail-example/src/main/resources/application.yml)
 ```yaml
-security:
+ums:
   client:
     # 设置记住我功能的缓存时长，默认 14 天. If a duration suffix is not specified, seconds will be used.
     # 记住我功能默认通过 org.springframework.security.web.authentication.rememberme.JdbcTokenRepositoryImpl 存入数据库中
