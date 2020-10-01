@@ -1,5 +1,5 @@
 #### 所属模块:  core 模块
-- 相比于 spring security, ums 的权限控制有更加细粒度的权限控制, 如: 对菜单与按钮的权限控制, 权限控制的数据库模型: 具体可参考 `demo 模块 -> permission-example`
+- 相比于 spring security, ums 的权限控制有更加细粒度的权限控制, 如: 对菜单与按钮的权限控制, 权限控制的数据库模型: 具体可参考 `demo 模块 -> `[permission-example](https://github.com/ZeroOrInfinity/UMS/tree/master/demo/permission-example/src/main/resources/application.yml)
 - 使用方法(Usage): 
   - 类上添加: @EnableUriAuthorize(filterOrInterceptor = false),
     1. filterOrInterceptor=false 时为拦截器(注解方式)模式; filterOrInterceptor=true 时为过滤器模式.
@@ -300,7 +300,7 @@ spring:
 
 
 
-security:
+ums:
   client:
      # 设置登录后返回格式(REDIRECT 与 JSON): 默认 JSON
     login-process-type: redirect
