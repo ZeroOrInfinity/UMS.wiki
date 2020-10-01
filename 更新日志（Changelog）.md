@@ -1,3 +1,9 @@
+## 1.1.4
+### Fixes and Improvements:
+1. 修复 登录路由未开启的情况下: BaseAuthenticationSuccessHandler 不能自动注册到 IOC 的 bug.
+2. 更改属性配置前缀 security -> ums.
+3. 添加获取验证码 url 前缀自定义配置.
+
 ## 1.1.3-alpha
 ### Fixes and Improvements:
 修复 ClientAuthenticationFialureHandler NPE bug
