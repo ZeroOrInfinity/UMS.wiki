@@ -1,3 +1,8 @@
+## 1.1.5
+### Fixes and Improvements:
+1. 修复 hasRole(roleArray) 只判断 roleArray[0] 的 bug.
+2. 在 HttpSecurityAware 添加 anyRequest().access(EXP) 的 EXP 类型的常量 ACCESS.
+
 ## 1.1.4
 ### Fixes and Improvements:
 1. 修复 登录路由未开启的情况下: BaseAuthenticationSuccessHandler 不能自动注册到 IOC 的 bug.
