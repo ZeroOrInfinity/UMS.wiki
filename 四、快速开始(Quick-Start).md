@@ -4,7 +4,7 @@
 <dependency>
     <groupId>top.dcenter</groupId>
     <artifactId>ums-social-spring-boot-starter</artifactId>
-    <version>1.1.1-alpha</version>
+    <version>1.1.4</version>
 </dependency>
 ```
 ### 2. application.yml:  
@@ -38,7 +38,7 @@ spring:
       content-type: text/html;charset=UTF-8
 
 # ums core
-security:
+ums:
   client:
     # 设置登录后返回格式(REDIRECT 与 JSON): 默认 JSON
     login-process-type: redirect
@@ -83,7 +83,7 @@ security:
   mobile:
     login:
       # 手机验证码登录是否开启, 默认 false，
-      # 手机验证码登录开启后 必须配置 security.codes.sms.auth-urls=/authentication/mobile
+      # 手机验证码登录开启后 必须配置 ums.codes.sms.auth-urls=/authentication/mobile
       sms-code-login-is-open: true
       # 手机验证码登录请求处理url, 默认 /authentication/mobile
       login-processing-url-mobile: /authentication/mobile
@@ -101,7 +101,7 @@ security:
     domain: http://127.0.0.1
 
     # 从第三方服务商获取的信息
-    # redirectUrl 默认直接由 domain/servletContextPath/callbackUrl/providerId(security.social.[qq/wechat/gitee/weibo])组成
+    # redirectUrl 默认直接由 domain/servletContextPath/callbackUrl/providerId(ums.social.[qq/wechat/gitee/weibo])组成
     # 假设 servletcontextPath=/demo
     # redirect-url: http://127.0.0.1/demo/auth/callback/qq
     gitee:
@@ -683,4 +683,4 @@ public class UserController {
 ```
 ### 5. 访问前端页面
 - 浏览器访问 `http://127.0.0.1/login`, 至此集成了：登录校验，验证码、手机登录、gitee第三方登录(自动注册，绑定与解绑)、基于 RBAC 的 uri 访问权限控制功能、 通过统一的回调地址入口实现多回调地址的路由功能等功能; 实现快速开发。
-- 此 `Quick Start` 代码在 `demo 模块` -> [quickStart](https://github.com/ZeroOrInfinity/UMS/tree/master/demo/quickStart), 其他功能的详细配置说明参照: [Configurations](https://gitee.com/pcore/UMS/wikis/pages?sort_id=2926340&doc_id=984605)。
+- 此 `Quick Start` 代码在 `demo 模块` -> [quickStart](https://github.com/ZeroOrInfinity/UMS/tree/master/demo/quickStart), 其他功能的详细配置说明参照: [Configurations](https://github.com/ZeroOrInfinity/UMS/wiki/%E5%85%AB%E3%80%81%E5%B1%9E%E6%80%A7%E9%85%8D%E7%BD%AE%E5%88%97%E8%A1%A8)。
