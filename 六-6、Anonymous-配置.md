@@ -2,7 +2,7 @@
 #### 简单配置: 不对 anonymous 进行任何配置, 默认开启 anonymous 功能.
 #### 详细配置: `demo 模块 -> `[basic-detail-example](https://github.com/ZeroOrInfinity/UMS/tree/master/demo/basic-detail-example/src/main/resources/application.yml)
 ```yaml
-security:
+ums:
   client:
     anonymous:
       # anonymous 是否开启, 默认为 true;
