@@ -1,3 +1,8 @@
+## 1.1.5.1
+### Fixes and Improvements:
+1. 添加更新角色权限异步监听器.
+2. 修复 permission-example SysResourcesJpaRepository.findByRoleIdAndUrl() sql语句错误; 优化事务.
+
 ## 1.1.5
 ### Fixes and Improvements:
 1. 修复 hasRole(roleArray) 只判断 roleArray[0] 的 bug.
