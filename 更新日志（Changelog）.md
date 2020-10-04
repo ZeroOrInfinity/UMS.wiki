@@ -1,3 +1,20 @@
+## 1.2.0
+### Fixes and Improvements:
+1. 增加权限控制 hasPermission(..) 方法的表达式处理器; 默认启用 httpSecurity.authorizeRequests().anyRequest().access("hasPermission(request, authentication)");
+2. 添加 ClientProperties.accessExp="hasPermission(request, authentication)" 配置, 等效于 httpSecurity.authorizeRequests().anyRequest().access("hasPermission(request, authentication)");
+3. 更新 ClientProperties.permitUrls 的处理方式, 使其可以解析 uri (带 HttpMethod 后缀; 用:隔开, 例如:/user/**:POST); 兼容旧模式.
+4. 删除 UriAuthorizeFilter , 删除权限的过滤器授权模式, 用 hasPermission(request, authentication) 表达式替换.
+5. 更新 SecurityCoreAutoConfigurer 中 httpSecurity 的权限配置方式, 使其完全支持 restfulAPI 风格的权限验证模式.
+6. 更新与权限相关的配置/注释/文档.
+7. 修复滑块验证码验证失败后复用.
+8. 更新成功登录跳转逻辑, session失效跳转逻辑.
+9. 优化获取 redirectUrl 逻辑.
+10. ResponseResult 去除有歧义的静态方法.
+11. PasswordEncoder BCryptPasswordEncoder 更改为 DelegatingPasswordEncoder, 但默认加密方式还是 BCryptPasswordEncoder.
+12. 重命名 AbstractUserDetailsService 为 UmsUserDetailsService,
+重命名 AbstractSocialUserDetailsService 为 UmsSocialUserDetailsService,
+并更改抽象类为接口.
+
 ## 1.1.5.1
 ### Fixes and Improvements:
 1. 添加更新角色权限异步监听器.
