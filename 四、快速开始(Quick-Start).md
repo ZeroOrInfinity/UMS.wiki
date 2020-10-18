@@ -1,13 +1,12 @@
-### 1. 添加依赖:
+### 1. 添加依赖(Add Dependency):
 ```xml
-<!-- 包含 ums-core-spring-boot-starter 依赖 -->
 <dependency>
     <groupId>top.dcenter</groupId>
-    <artifactId>ums-social-spring-boot-starter</artifactId>
-    <version>1.2.0</version>
+    <artifactId>ums-core-spring-boot-starter</artifactId>
+    <version>2.0.0</version>
 </dependency>
 ```
-### 2. application.yml:  
+### 2. config:  
 ```yaml
 server:
   port: 9090
@@ -22,14 +21,14 @@ spring:
     username: root
     password: 123456
 
-  # session 简单配置:
+  # session 简单配置
   session:
-    # session 存储模式设置, 要导入相应的 spring-session 类的依赖, 默认为 none, 分布式服务应用把 session 放入 redis 等中间件
+    # session 存储模式设置, 要导入相应的 spring-session 类的依赖, 默认为 none, 分布式应用把 session 放入 redis 等中间件
     store-type: none
     # session 过期时间
     timeout: PT300s
 
-  # thymeleaf -> login.htm 用的是 thymeleaf 模板, 需要额外配置:
+  # thymeleaf
   thymeleaf:
     encoding: utf-8
     prefix: classpath:/templates/
@@ -37,20 +36,92 @@ spring:
     servlet:
       content-type: text/html;charset=UTF-8
 
+  # =============== redis 设置 ===============
+  redis:
+    host: 192.168.88.88
+    port: 6379
+    password:
+    database: 0
+    # 连接超时的时间
+    timeout: 10000
+    # redis-lettuce-pool
+    lettuce:
+      # 会影响应用关闭是时间, dev 模式设置为 0
+      shutdown-timeout: PT0S
+      pool:
+        max-active: 8
+        max-wait: PT10S
+        max-idle: 8
+        min-idle: 1
+
+
+
 # ums core
 ums:
+  # ================ 第三方授权登录相关配置 ================
+  oauth:
+    # 是否支持第三方授权登录功能, 默认: true
+    enabled: true
+    # 第三方服务商: providerId
+    github:
+      # 根据是否有设置 clientId 来动态加载相应 JustAuth 的 AuthXxxRequest
+      client-id: 4d4ee00e82f669f2ea8d
+      client-secret: 953ddbe871a08d6924053531e89ecc01d87195a8
+    gitee:
+      client-id: dcc38c801ee88f43cfc1d5c52ec579751c12610c37b87428331bd6694056648e
+      client-secret: e60a110a2f6e7c930c2d416f802bec6061e19bfa0ceb0df9f6b182b05d8f5a58
+    # 第三方登录授权登录 url 前缀, 不包含 ServletContextPath，默认为 /auth2/authorization.
+    auth-login-url-prefix: /auth2/authorization
+    # 第三方登录回调处理 url 前缀 ，也就是 RedirectUrl 的前缀, 不包含 ServletContextPahth，默认为 /auth2/login.
+    redirect-url-prefix: /auth2/login
+    # 第三方登录回调的域名, 例如：https://localhost 默认为 "http://127.0.0.1"，
+    # redirectUrl 直接由 {domain}/{servletContextPath}/{redirectUrlPrefix}/{providerId}(ums.oauth.[qq/gitee/weibo])组成
+    domain: http://localhost:9090
+    # JustAuth 内部参数设置
+    just-auth:
+      # 默认 state 缓存过期时间：3分钟(PT180S) 鉴于授权过程中，根据个人的操作习惯，或者授权平台的不同（google等），每个授权流程的耗时也有差异，
+      # 不过单个授权流程一般不会太长 本缓存工具默认的过期时间设置为3分钟，即程序默认认为3分钟内的授权有效，超过3分钟则默认失效，失效后删除
+      timeout: PT1800S
+    # 用于 JustAuth 的代理(HttpClient)设置
+    proxy:
+      # 用于国内代理(HttpClient)超时, 默认 PT3S
+      timeout: PT3S
+      # 用于国外网站代理(HttpClient)超时, 默认 PT15S
+      foreign-timeout: PT150S
+
+    # 是否支持定时刷新 AccessToken 定时任务. 默认: false.
+    # 支持分布式(分布式 IOC 容器中必须有 RedisConnectionFactory, 也就是说, 是否分布式执行依据 IOC 容器中是否有 RedisConnectionFactory)
+    enableRefreshTokenJob: true
+    # A cron-like expression. 0 * 2 * * ? 分别对应: second/minute/hour/day of month/month/day of week,
+    # 默认为: "0 * 2 * * ?", 凌晨 2 点启动定时任务, 支持分布式(分布式 IOC 容器中必须有 {@link RedisConnectionFactory},
+    # 也就是说, 是否分布式执行依据 IOC 容器中是否有 {@link RedisConnectionFactory})
+    refresh-token-job-cron: 0 * 2 * * ?
+
+  # 第三方授权登录用户信息(user_connection) 与 auth_token 表的缓存设置
+  cache:
+    redis:
+      # Redis cache is open, 默认 false
+      open: true
+
+  # ================ 密码登录, session, remember-me, csrf等配置 ================
   client:
+    # 用户角色层级配置，默认为 空. 分隔符为:" > ". 例如: ROLE_ADMIN 拥有 ROLE_USER 与 ROLE_VISIT 权限,
+    # 可以表示为: ROLE_ADMIN > ROLE_USER > ROLE_VISIT 等价于下面的配置
+    # 权限示例请看 permission-example 示例
+    role-hierarchy:
+      - ROLE_ADMIN > ROLE_USER
+      - ROLE_USER > ROLE_VISIT
     # 设置登录后返回格式(REDIRECT 与 JSON): 默认 JSON
     login-process-type: redirect
-    # 登录页
+    # 登录页(必须自己实现)
     login-page: /login
-    # 登录失败页
+    # 登录失败页(必须自己实现)
     failure-url: /login
-    # 登录成功页
+    # 登录成功页(必须自己实现)
     success-url: /
     # 设置登出 url, 默认为 /logout
     logout-url: /logout
-    # 设置登出后跳转的 url, 默认为 /login
+    # 设置登出后跳转的 url(必须自己实现), 默认为 /login
     logout-success-url: /login
     # 不需要认证的静态资源 urls, 例如: /resources/**, /static/**
     ignoring-urls:
@@ -58,13 +129,15 @@ ums:
     # 不需要认证的 uri(可以带 HttpMethod 后缀; 用:隔开), 例如: /user/** 或 /user/**:post, 默认为 空 Set.
     permit-urls:
       - /hello:GET
-
+      - /login
     # 设置登录时用户名的 request 参数名称, 默认为 username
     usernameParameter: username
     # 设置登录时用户密码的 request 参数名称, 默认为 password
     passwordParameter: password
 
-  # 验证码配置
+  # ================ 验证码配置 ================
+  # 同一个 uri 由多种验证码同时配置, **优先级**如下:
+  #  `SMS > CUSTOMIZE > SELECTION > TRACK > SLIDER > IMAGE`
   codes:
     # 图片验证码
     image:
@@ -79,6 +152,7 @@ ums:
         - /authentication/mobile
       request-param-mobile-name: mobile
       request-param-sms-code-name: smsCode
+
   # ================ 手机登录配置 ================
   mobile:
     login:
@@ -88,27 +162,20 @@ ums:
       # 手机验证码登录请求处理url, 默认 /authentication/mobile
       login-processing-url-mobile: /authentication/mobile
 
-  # =============== 第三方登录配置: social ===============
-  social:
-    # 第三方登录页面， 默认为 /signIn.html
-    sign-in-url: /signIn
-    # 第三方登录用户授权失败跳转页面， 默认为 /signIn.html
-    failure-url: /signIn
-    # 第三方登录回调处理 url ，也是 RedirectUrl 的前缀，默认为 /auth/callback
-    # 如果更改此 url，更改后的必须要实现 SocialController#authCallbackRouter(HttpServletRequest) 的功能
-    callback-url: /auth/callback
-    # 第三方登录回调的域名, 默认: http://127.0.0.1
-    domain: http://127.0.0.1
-
-    # 从第三方服务商获取的信息
-    # redirectUrl 默认直接由 domain/servletContextPath/callbackUrl/providerId(ums.social.[qq/wechat/gitee/weibo])组成
-    # 假设 servletcontextPath=/demo
-    # redirect-url: http://127.0.0.1/demo/auth/callback/qq
-    gitee:
-      # 用户设置 true 时，{providerId}第三方登录自动开启，默认为 false
-      enable: true
-      app-id: your app id
-      app-secret: your app secret
+  # ================ 签到配置 ================
+  sign:
+    # redis key(String) 转 byte[] 转换时所用的 charset, 默认: StandardCharsets.UTF_8
+    charset: UTF_8
+    # 用于 redis 签到 key 前缀，默认为： u:sign:
+    sign-key-prefix: 'u:sign:'
+    # 用于 redis 总签到 key 前缀，默认为： total:sign:
+    total-sign-key-prefix: 'total:sign:'
+    # 获取最近几天的签到情况, 不能大于 28 天, 默认为 7 天
+    last-few-days: 7
+    # 用户签到 redis key TTL, 默认: 二个月 , 单位: 秒
+    total-expired: 5356800
+    # 用户签到统计 redis key TTL, 默认: 二个月 , 单位: 秒
+    user-expired: 2678400
 
 ---
 spring:
@@ -118,39 +185,37 @@ spring:
   thymeleaf:
     cache: false
 
-debug: true
+#debug: true
 
 server:
-  port: 80
+  port: 9090
+  servlet:
+    context-path: /demo
 ```
-
-### 3. 实现 UmsUserDetailsService 接口: UserDetailsService.java
+### 3. 实现(implement) UmsUserDetailsService 接口等:
+#### UserDetailsService.java
 ```java
-package demo.service;
+package top.dcenter.ums.security.core.demo.service;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import demo.entity.UserInfo;
 import lombok.extern.slf4j.Slf4j;
+import me.zhyd.oauth.model.AuthUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserCache;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.social.connect.Connection;
-import org.springframework.social.connect.web.ProviderSignInUtils;
-import org.springframework.social.security.SocialUser;
-import org.springframework.social.security.SocialUserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.ServletWebRequest;
-import top.dcenter.ums.security.core.enums.ErrorCodeEnum;
+import top.dcenter.ums.security.common.enums.ErrorCodeEnum;
+import top.dcenter.ums.security.core.api.service.UmsUserDetailsService;
 import top.dcenter.ums.security.core.exception.RegisterUserFailureException;
 import top.dcenter.ums.security.core.exception.UserNotExistException;
-import top.dcenter.ums.security.core.util.RequestUtil;
-import top.dcenter.ums.security.social.api.service.UmsSocialUserDetailsService;
-import top.dcenter.ums.security.social.api.service.SocialUserCache;
 
 import java.util.List;
 
@@ -164,7 +229,7 @@ import java.util.List;
  */
 @Service
 @Slf4j
-public class UserDetailsService implements UmsSocialUserDetailsService {
+public class UserDetailsServiceImpl implements UmsUserDetailsService {
 
     /**
      * 用户名
@@ -182,7 +247,7 @@ public class UserDetailsService implements UmsSocialUserDetailsService {
 
     @SuppressWarnings("SpringJavaAutowiredFieldsWarningInspection")
     @Autowired(required = false)
-    private SocialUserCache userCache;
+    private UserCache userCache;
     /**
      * 用于密码加解密
      */
@@ -190,7 +255,7 @@ public class UserDetailsService implements UmsSocialUserDetailsService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    public UserDetailsService(JdbcTemplate jdbcTemplate) {
+    public UserDetailsServiceImpl(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = new ObjectMapper();
         objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -225,7 +290,7 @@ public class UserDetailsService implements UmsSocialUserDetailsService {
                             true,
                             true,
                             true,
-                            AuthorityUtils.commaSeparatedStringToAuthorityList("admin, ROLE_USER"));
+                            AuthorityUtils.commaSeparatedStringToAuthorityList("ROLE_VISIT, ROLE_USER"));
 
         }
         catch (Exception e)
@@ -256,7 +321,365 @@ public class UserDetailsService implements UmsSocialUserDetailsService {
                              true,
                              true,
                              true,
-                             AuthorityUtils.commaSeparatedStringToAuthorityList("admin, ROLE_USER")
+                             AuthorityUtils.commaSeparatedStringToAuthorityList("ROLE_VISIT, ROLE_USER")
         );
 
-        // 
+        // 把用户信息存入缓存
+        if (userCache != null)
+        {
+            userCache.putUserInCache(user);
+        }
+
+        return user;
+    }
+
+    @Override
+    public UserDetails registerUser(ServletWebRequest request) throws RegisterUserFailureException {
+
+        String username = getValueOfRequest(request, PARAM_USERNAME, ErrorCodeEnum.USERNAME_NOT_EMPTY);
+        String password = getValueOfRequest(request, PARAM_PASSWORD, ErrorCodeEnum.PASSWORD_NOT_EMPTY);
+        // ...
+
+        // UserInfo userInfo = getUserInfo(request)
+
+        // 用户信息持久化逻辑。。。
+        // ...
+
+        String encodedPassword = passwordEncoder.encode(password);
+
+        log.info("Demo ======>: 用户名：{}, 注册成功", username);
+        User user = new User(username,
+                             encodedPassword,
+                             true,
+                             true,
+                             true,
+                             true,
+                             AuthorityUtils.commaSeparatedStringToAuthorityList("ROLE_VISIT, ROLE_USER")
+        );
+
+        // 把用户信息存入缓存
+        if (userCache != null)
+        {
+            userCache.putUserInCache(user);
+        }
+
+        return user;
+
+    }
+
+    @Override
+    public UserDetails registerUser(AuthUser authUser, String username, String defaultAuthority) throws RegisterUserFailureException {
+
+        // 第三方授权登录不需要密码, 这里随便设置的, 生成环境按自己的逻辑
+        String encodedPassword = passwordEncoder.encode(authUser.getUuid());
+
+        List<GrantedAuthority> grantedAuthorities = AuthorityUtils.commaSeparatedStringToAuthorityList(defaultAuthority);
+
+        // ... 用户注册逻辑
+
+        log.info("Demo ======>: 用户名：{}, 注册成功", username);
+
+        // @formatter:off
+        UserDetails user = User.builder()
+                               .username(username)
+                               .password(encodedPassword)
+                               .disabled(false)
+                               .accountExpired(false)
+                               .accountLocked(false)
+                               .credentialsExpired(false)
+                               .authorities(grantedAuthorities)
+                               .build();
+        // @formatter:off
+
+        // 把用户信息存入缓存
+        if (userCache != null)
+        {
+            userCache.putUserInCache(user);
+        }
+
+        return user;
+    }
+
+    @Override
+    public UserDetails loadUserByUserId(String userId) throws UsernameNotFoundException {
+        UserDetails userDetails = loadUserByUsername(userId);
+        User.withUserDetails(userDetails);
+        return User.withUserDetails(userDetails).build();
+    }
+
+    @Override
+    public List<Boolean> existedByUserIds(String... userIds) throws UsernameNotFoundException {
+        // ... 在本地账户上查询 userIds 是否已被使用
+        return List.of(true, false, false);
+    }
+
+    private String getValueOfRequest(ServletWebRequest request, String paramName, ErrorCodeEnum usernameNotEmpty) throws RegisterUserFailureException {
+        String result = request.getParameter(paramName);
+        if (result == null)
+        {
+            throw new RegisterUserFailureException(usernameNotEmpty, request.getSessionId());
+        }
+        return result;
+    }
+}
+
+```
+
+#### UserController.java
+```java
+package top.dcenter.ums.security.core.demo.controller;
+
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
+import top.dcenter.ums.security.core.permission.config.EnableUriAuthorize;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ *
+ * @author zyw
+ * @version V1.0  Created by 2020/9/20 20:04
+ */
+@Controller
+@Slf4j
+@EnableUriAuthorize()
+public class UserController {
+
+    @GetMapping("/login")
+    public String login() {
+        return "login";
+    }
+
+    @GetMapping("/")
+    public String index(@AuthenticationPrincipal UserDetails userDetails, Model model) {
+        if (userDetails != null)
+        {
+            model.addAttribute("username", userDetails.getUsername());
+            model.addAttribute("roles", userDetails.getAuthorities());
+        }
+        else
+        {
+            model.addAttribute("username", "anonymous");
+            model.addAttribute("roles", "ROLE_VISIT");
+        }
+        return "index";
+    }
+
+    @GetMapping("/me")
+    @ResponseBody
+    public Object getCurrentUser(@AuthenticationPrincipal UserDetails userDetails, Authentication authentication) {
+        
+        Map<String, Object> map = new HashMap<>(16);
+        map.put("authenticationHolder", SecurityContextHolder.getContext().getAuthentication());
+        map.put("userDetails", userDetails);
+        map.put("authentication", authentication);
+        return map;
+    }
+
+}
+```
+  
+### 4. 前端页面 :
+#### login.htm: 放在 classpath:/templates/
+```html
+<!DOCTYPE html>
+<html xmlns:th="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8">
+    <title>登录</title>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/jquery@1.11.1/dist/jquery.min.js"></script>
+
+</head>
+<body>
+<h2>登录页面</h2>
+<h3>表单登录</h3>
+<h5>如果短信验证码与图片验证码同时配置时，优先使用短信验证码，图片验证码失效</h5>
+<!-- 通过 th:action 的方式支持 csrf 或者 添加隐藏域<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/> -->
+<form id="reg-form" th:action="@{/authentication/form}" method="post">
+    <table>
+        <tr>
+            <td>用户名：</td>
+            <td><input type="text" name="username" value="admin" ><p style="color: #ff0000"
+                                                                     id="error-name"></p></td>
+        </tr>
+        <tr>
+            <td>密码：</td>
+            <td><input type="password" name="password" value="admin"></td>
+        </tr>
+        <tr>
+            <td>图形验证码：</td>
+            <td>
+                <input type="text" name="imageCode">
+                <img class="img" th:src="@{/code/image}" style="width: 67px; height: 23px">
+            </td>
+        </tr>
+        <tr>
+            <td ><input type="checkbox" name="rememberMe" checked="true">记住我</input></td>
+            <td><p style="color: #ff0000" id="error-code"></p></td>
+        </tr>
+        <tr>
+            <td ><button id="btn-reg" type="button">登录ajax</button></td>
+            <!-- 通过 form submit 不能接收错误信息, 通过 ajax 可接收错误信息 -->
+            <td ><button type="submit">登录</button></td>
+        </tr>
+    </table>
+</form>
+<h3>手机登录</h3>
+<form id="mobile-form" th:action="@{/authentication/mobile}" method="post">
+    <table>
+        <tr>
+            <td>手机号码：</td>
+            <td>
+                <input type="tel" name="mobile" value="13345678980"><p style="color: #ff0000"
+                                                                       id="error-name-mobile"></p>
+                <a th:href="@{/code/sms?mobile=13345678980}" >发送验证码</a>
+            </td>
+        </tr>
+        <tr>
+            <td>手机验证码：</td>
+            <td>
+                <input type="text" name="smsCode">
+            </td>
+        </tr>
+        <tr>
+            <td ><input type="checkbox" name="rememberMe" checked="true">记住我</input></td>
+            <td><p style="color: #ff0000" id="error-code-mobile"></p></td>
+        </tr>
+        <tr>
+            <td ><button id="btn-mobile" type="button">登录ajax</button></td>
+            <!-- 通过 form submit 不能接收错误信息, 通过 ajax 可接收错误信息 -->
+            <td ><button type="submit">登录</button></td>
+        </tr>
+    </table>
+</form>
+<br><br>
+<h3>社交登录</h3>
+<a th:href="@{/auth2/authorization/gitee}">gitee登录</a>
+<a th:href="@{/auth2/authorization/github}">github登录</a>
+<a th:href="@{/auth2/authorization/gitee}">github登录</a>
+
+<dev id="basePath" th:basePath="@{/}" style="display: none"/>
+</body>
+<script>
+    var basePath = $("#basePath").attr("basePath");
+    $.fn.serializeObject = function()
+    {
+        let o = {};
+        let a = this.serializeArray();
+        $.each(a, function() {
+            if (o[this.name]) {
+                if (!o[this.name].push) {
+                    o[this.name] = [o[this.name]];
+                }
+                o[this.name].push(this.value || '');
+            } else {
+                o[this.name] = this.value || '';
+            }
+        });
+        return o;
+    }
+
+    $(".img").click(function(){
+        let uri = this.getAttribute("src");
+        console.log(uri)
+        let end = uri.indexOf('?', 0);
+        console.log(end)
+        if (end === -1) {
+            uri = uri + '?'+ Math.random();
+        } else {
+            uri = uri.substring(0, end) + '?'+ Math.random();
+        }
+        console.log(uri)
+        this.setAttribute('src', uri);
+    });
+
+
+    function submitFormByAjax(url, formId, errorNameId, errorCodeId, imgId, refresh) {
+        return function () {
+            console.log(JSON.stringify($(formId).serializeObject()))
+            $.ajax({
+                // 如果用的是模板，则 url 可以使用注入的方式，会跟着配置动态改变
+                url: url,
+                data: JSON.stringify($(formId).serializeObject()),
+                type: "POST",
+                dataType: "json",
+                success: function (data) {
+                    $(errorNameId).text("")
+                    $(errorCodeId).text("")
+                    console.log("==========注册成功============")
+                    // 注册成功
+                    // ...
+                    console.log(data)
+                    let uri = data.data.targetUrl
+                    if (uri === null) {
+                        uri = basePath
+                    }
+                    window.location.href = uri;
+                },
+                error: function (data) {
+                    // 注册失败
+                    $(errorNameId).text("")
+                    $(errorCodeId).text("")
+                    console.log("********注册失败*********")
+                    console.log(data)
+                    data = data.responseJSON
+                    if (undefined !== data) {
+                        console.log(data);
+                        // 错误代码看ErrorCodeEnum
+                        if (data.code >= 900 && data.code < 1000) {
+                            $(errorNameId).text(data.msg)
+                        } else if (data.code >= 600 && data.code < 700) {
+                            $(errorCodeId).text(data.msg)
+                        }
+                    }
+                    if (refresh) {
+                        $(imgId).trigger("click");
+                    }
+                }
+            })
+            return
+        };
+    }
+
+
+    $("#btn-mobile").click(
+        submitFormByAjax($("#mobile-form").attr("action"), "#mobile-form", "#error-name-mobile", "#error-code-mobile", ".img-mobile", true)
+    )
+
+
+    $("#btn-reg").click(
+        submitFormByAjax($("#reg-form").attr("action"), "#reg-form", "#error-name", "#error-code", ".img", true)
+    )
+
+</script>
+</html>
+```
+#### index.htm
+```html
+<!DOCTYPE html>
+<html xmlns:th="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8">
+    <title>index</title>
+</head>
+<body>
+hello <span th:text="${username}">world!</span><br>
+roles: <span th:text="${roles}"/>
+    <!-- 通过 th:action 的方式支持 csrf 或者 添加隐藏域<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/> -->
+    <form th:action="@{/logout?logout}" method="post">
+        <input type="submit" value="退出登录post"/>
+    </form>
+</body>
+</html>
+```
+### 5. 访问前端页面
+- 浏览器访问 `http://127.0.0.1/login`, 至此集成了：登录校验，验证码、手机登录、第三方登录(JustAuth)、基于 RBAC 的 uri 访问权限控制功能, 签到等功能; 实现快速开发。
+- 此 `Quick Start` 代码在 `demo 模块` -> [quickStart](https://github.com/ZeroOrInfinity/UMS/tree/master/demo/quickStart), 其他功能的详细配置说明参照: [Configurations](https://github.com/ZeroOrInfinity/UMS/wiki/%E5%85%AD-1%E3%80%81%E5%9F%BA%E6%9C%AC%E5%8A%9F%E8%83%BD%E9%85%8D%E7%BD%AE)。
