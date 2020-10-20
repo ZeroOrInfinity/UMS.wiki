@@ -1,3 +1,18 @@
+## 2.0.2
+### Fixes and Improvements:
+1. 集成 JustAuth, 支持所有 JustAuth 支持的第三方授权登录，登录后自动注册或绑定。
+2. 支持定时刷新 accessToken, 支持分布式定时任务。
+3. 支持第三方授权登录的用户信息表与 token 信息表的缓存功能。
+4. 支持第三方绑定与解绑及查询接口(top.dcenter.ums.security.core.oauth.repository.UsersConnectionRepository).
+5. 支持线程池配置
+6. 添加抑制非法反射警告, 适用于jdk11, 通过属性可以开启与关闭
+7. 添加 spring cache 对 @Cacheable 操作异常处理, 缓存穿透处理(TTL随机20%上下浮动), 缓存击穿处理(添加对null值的缓存, 新增与更新时更新null值)
+8. 移除 fastJson, 改成 Jackson.
+9. 优化返回客户端 Json 字符串时 ObjectMapper 的调用方式.
+10. 修复 SpotBugs analysis 扫描出的噪点.
+11. 其他优化与改进
+12. java 文件添加 LICENSE 信息头.
+
 ## 1.2.0
 ### Fixes and Improvements:
 1. 增加权限控制 hasPermission(..) 方法的表达式处理器; 默认启用 httpSecurity.authorizeRequests().anyRequest().access("hasPermission(request, authentication)");
