@@ -3,7 +3,7 @@
 <dependency>
     <groupId>top.dcenter</groupId>
     <artifactId>ums-core-spring-boot-starter</artifactId>
-    <version>2.0.2</version>
+    <version>latest</version>
 </dependency>
 ```
 ### 2. config:  
@@ -365,7 +365,12 @@ public class UserDetailsServiceImpl implements UmsUserDetailsService {
     @Override
     public List<Boolean> existedByUserIds(String... userIds) throws UsernameNotFoundException {
         // ... 在本地账户上查询 userIds 是否已被使用
-        return List.of(true, false, false);
+        List<Boolean> list = new ArrayList<>();
+        list.add(true);
+        list.add(false);
+        list.add(false);
+
+        return list;
     }
 
     private String getValueOfRequest(ServletWebRequest request, String paramName, ErrorCodeEnum usernameNotEmpty) throws RegisterUserFailureException {
