@@ -4,6 +4,6 @@
 <dependency>
     <groupId>top.dcenter</groupId>
     <artifactId>ums-core-spring-boot-starter</artifactId>
-    <version>2.0.2</version>
+    <version>latest</version>
 </dependency>
 ```
