@@ -1,3 +1,22 @@
+## 2.0.3
+### Fixes and Improvements:
+1. 去除 JDK11 API, 使用JDK1.8 编译框架, 增强兼容性;
+2. 去除 common-collections/commons-langs3依赖;
+3. 去除 fastjson API依赖
+4. core 模块 lombok 依赖 scope: compile 改为 provided
+5. UmsUserDetailsService 接口方法 existedByUserId 改为 existedByUsernames;
+6. 删除过时的 example(social);
+7. 删除过时的 social 模块;
+8. 优化图片验证码生成逻辑;
+9. 优化 Auth2XxxRequest 获取逻辑;
+10. Auth2RequestHolder 与 AuthStateRedisCache 解耦对 StringRedisTemplate 的引用;
+11. 添加新版 OAuth2Login 时序图;
+12. 添加账号异常及相应的异常处理器;
+13. 改进分布式定时任务日志输出;
+14. 提取 api 包中接口引用的 entity 到 api 模块, 提取签到接口到 api 包;
+15. 更改 RefreshToken 任务切分逻辑, 更改总记录数为最大 TokenId 值, 避免出现 TokenId 大于总记录数的记录不能更新.
+16. 修复 HttpSecurity ACCESSS 权限配置 bug.
+
 ## 2.0.2
 ### Fixes and Improvements:
 1. 集成 JustAuth, 支持所有 JustAuth 支持的第三方授权登录，登录后自动注册或绑定。
