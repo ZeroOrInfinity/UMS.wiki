@@ -1,303 +1,70 @@
 #### 所属模块:  core 模块
-- 访问权限控制功能: 基于 RBAC 的访问权限控制, 增加了更加细粒度的权限控制, 支持 restfulApi; 如: 对菜单与按钮的权限控制: 具体可参考 `demo 模块 -> `[permission-example](https://github.com/ZeroOrInfinity/UMS/tree/master/demo/permission-example/src/main/resources/application.yml)
-- 使用方法(Usage): 
-  - 默认实现了 `hasPermission(..)` 表达式, 实现 `AbstractUriAuthorizeService` 即生效,
-      1. 默认启用 `httpSecurity.authorizeRequests().anyRequest().access("hasPermission(request, authentication)");` 方式. 
-      2. 如果开启注解方式( `@UriAuthorize 或 @EnableGlobalMethodSecurity(prePostEnabled = true)` ): 则通过注解 `@PerAuthority
-      ("hasPermission('/users/**', '/users/**:list')")` 方式生效.
+- [UriAuthorizeService](https://github.com/ZeroOrInfinity/UMS/blob/master/core/src/main/java/top/dcenter/ums/security/core/api/permission/service/UriAuthorizeService.java): `推荐通过实现 AbstractUriAuthorizeService 来实现此接口`
+- [AbstractUriAuthorizeService](https://github.com/ZeroOrInfinity/UMS/blob/master/core/src/main/java/top/dcenter/ums/security/core/api/permission/service/AbstractUriAuthorizeService.java): `必须实现(Must implemente)`
+    
+    - uri(资源) 访问权限控制服务接口抽象类, 定义了基于(角色/多租户/SCOPE)的访问权限控制逻辑. 实现 AbstractUriAuthorizeService 抽象类并注入 IOC
+     容器即可替换 DefaultUriAuthorizeService.  
+    - 注意: 
+    
+      1\. 推荐实现 AbstractUriAuthorizeService 同时实现 UpdateAndCacheAuthoritiesService 更新与缓存权限服务, 有助于提高授权服务性能. 
+      
+      2\. 对传入的 Authentication 的 authorities 硬性要求: 
+      ```java
+       // 此 authorities 可以包含:  [ROLE_A, ROLE_B, ROLE_xxx TENANT_110110, SCOPE_read, SCOPE_write, SCOPE_xxx]
+       // 如上所示:
+       //    1. 角色数量    >= 1
+       //    2. SCOPE 数量 >= 0
+       //    3. 多租户数量  = 1 或 0
+       Collection<? extends GrantedAuthority> authorities = authentication.getAuthorities();
+      ```          
+      3\. 此框架默认实现 `hasPermission(Authentication, HttpServletRequest)` 
+      方法访问权限控制, 通过 `UriAuthoritiesPermissionEvaluator` 实现, 使用此接口的前提条件是: 应用使用的是 restful 风格的 API; 
+      如果不是 restful 风格的 API, 请使用 `hasPermission(Authentication, String, String)` 接口的访问权限控制, 
+      此接口使用注解的方式 `@PerAuthorize("hasPermission('/users', 'list')")` 来实现, 使用注解需先开启 `@EnableGlobalMethodSecurity(prePostEnabled = true)` 注解.
+      
+- [UpdateAndCacheAuthoritiesService](https://github.com/ZeroOrInfinity/UMS/blob/master/core/src/main/java/top/dcenter/ums/security/core/api/permission/service/UpdateAndCacheAuthoritiesService.java):    
+
+    - 用于更新或缓存基于(角色/多租户/SCOPE)角色的权限的服务接口, 每次更新角色的 uri(资源)权限时,需要调用此接口, 推荐实现此 RolePermissionsService 接口, 会自动通过 AOP
+     方式实现发布 UpdateRolesAuthoritiesEvent 事件, 从而调用 UpdateAndCacheAuthoritiesService 对应的方法.
+    - 建议:
+     
+        1\. 基于 角色 的权限控制: 实现所有角色 uri(资源) 的权限 Map(role, map(uri, Set(permission))) 的更新与缓存本机内存. 
+        
+        2\. 基于 SCOPE 的权限控制: 情况复杂一点, 但 SCOPE 类型比较少, 也还可以像 1 的方式实现缓存本机内存与更新. 
+        
+        3\. 基于 多租户 的权限控制: 情况比较复杂, 租户很少的情况下, 也还可以全部缓存在本机内存, 通常情况下全部缓存内存不现实, 只能借助于类似 redis 等的内存缓存.
+     
+- [RolePermissionsService](https://github.com/ZeroOrInfinity/UMS/blob/master/core/src/main/java/top/dcenter/ums/security/core/api/permission/service/RolePermissionsService.java):    
+
+    - 更新与查询基于(角色/多租户/SCOPE)的角色资源服务接口. 主要用于给角色添加权限的操作. 
+    - 注意: 
+    
+        1\. 在添加资源时, 通过PermissionType.getPermission() 来规范的权限格式, 因为要支持 restful 风格的 Api, 
+            在授权时需要对 HttpMethod 与对应的权限进行匹配判断 
+        
+        2\. 如果实现了 UpdateAndCacheAuthoritiesService 接口, 未实现 RolePermissionsService 接口, 
+            修改或添加基于"角色/多租户/SCOPE "的资源权限时一定要调用 UpdateAndCacheAuthoritiesService 对应的方法, 有两种方式: 一种发布事件, 另一种是直接调用对应服务; 
+        ```java
+        // 1. 推荐用发布事件(异步执行)
+        applicationContext.publishEvent(new UpdateRolesAuthoritiesEvent(true, ResourcesType.ROLE));
+        applicationContext.publishEvent(new UpdateRolesAuthoritiesEvent(true, ResourcesType.TENANT));
+        applicationContext.publishEvent(new UpdateRolesAuthoritiesEvent(true, ResourcesType.SCOPE));
+        // 2. 直接调用服务
+        // 基于角色
+        UpdateAndCacheAuthoritiesService.updateAuthoritiesOfAllRoles();
+        // 基于多租户
+        UpdateAndCacheAuthoritiesService.updateAuthoritiesOfAllTenant();
+        // 基于 SCOPE
+        UpdateAndCacheAuthoritiesService.updateAuthoritiesOfAllScopes();
+        ```
+         
+        3\. 实现此 RolePermissionsService 接口, 不需要执行上两种方法的操作, 已通过 AOP 方式实现发布 UpdateRolesAuthoritiesEvent 事件.
+
+
 #### 详细配置: `demo 模块 -> `[permission-example](https://github.com/ZeroOrInfinity/UMS/tree/master/demo/permission-example/src/main/resources/application.yml)
-##### UriAuthorizeServiceImpl.java
-```java
-package demo.permission.service.impl;
-
-import demo.service.SysRoleService;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Service;
-import top.dcenter.ums.security.core.api.permission.service.AbstractUriAuthorizeService;
-import top.dcenter.ums.security.core.permission.dto.UriResourcesDTO;
-
-import javax.servlet.http.HttpServletResponse;
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.util.Map;
-import java.util.Optional;
-
-/**
- * request 的 uri 访问权限控制服务.<br>
- * 注意点: <br>
- * 修改与添加权限后更新一下角色的权限:<br>
- * <pre>
- *     // 修改或添加权限一定要更新 updateRolesAuthorities 缓存, 有两种方式：一种发布事件，另一种是直接调用服务；推荐用发布事件(异步执行)。
- *     // 1. 推荐用发布事件(异步执行)
- *     applicationContext.publishEvent(new UpdateRolesAuthoritiesEvent(true));
- *     // 2. 直接调用服务
- *     abstractUriAuthorizeService.updateRolesAuthorities();
- * </pre>
- * @author zyw
- * @version V1.0  Created by 2020/9/8 21:54
- */
-@Service
-@Slf4j
-public class UriAuthorizeServiceImpl extends AbstractUriAuthorizeService {
-
-    @SuppressWarnings("SpringJavaAutowiredFieldsWarningInspection")
-    @Autowired
-    private SysRoleService sysRoleService;
-
-    /**
-     * 获取角色的 uri 的权限 map.<br>
-     *     返回值为: Map(role, Map(uri, UriResourcesDTO))
-     * @return Map(String, Map(String, String)) 的 key 为必须包含"ROLE_"前缀的角色名称(如: ROLE_ADMIN), value 为 UriResourcesDTO map
-     * (key 为 uri, 此 uri 可以为 antPath 通配符路径,如 /user/**; value 为 UriResourcesDTO).
-     */
-    @Override
-    public Optional<Map<String, Map<String, UriResourcesDTO>>> getRolesAuthorities() {
-
-        // 从数据源获取 RolesAuthorities
-        Map<String, Map<String, UriResourcesDTO>> rolesAuthorities = sysRoleService.getRolesAuthorities();
-
-        return Optional.of(rolesAuthorities);
-    }
-
-    /**
-     * @param status   返回状态 
-     * @param response response
-     */
-    @Override
-    public void handlerError(int status, HttpServletResponse response) {
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding("UTF-8");
-        response.setStatus(status);
-        try (PrintWriter writer = response.getWriter())
-        {
-            writer.write("{\"msg\":\"demo: 您没有访问权限或未登录\"}");
-            writer.flush();
-        }
-        catch (IOException e)
-        {
-            log.error(e.getMessage(), e);
-        }
-    }
-
-}
-```
-##### PermissionController.java
-```java
-package demo.permission.controller;
-
-import demo.permission.service.UriPermissionService;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.lang.NonNull;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RestController;
-import top.dcenter.ums.security.core.api.service.UmsUserDetailsService;
-import top.dcenter.ums.security.core.enums.ErrorCodeEnum;
-import top.dcenter.ums.security.core.permission.annotation.UriAuthorize;
-import top.dcenter.ums.security.core.permission.config.EnableUriAuthorize;
-import top.dcenter.ums.security.core.permission.config.UriAuthorizeInterceptorAutoConfiguration;
-import top.dcenter.ums.security.core.permission.enums.PermissionSuffixType;
-import top.dcenter.ums.security.core.vo.ResponseResult;
-
-/**
- * 权限测试控制器: <br>
- *
- * &#64;PreAuthorize 注解需要 @EnableGlobalMethodSecurity(prePostEnabled = true) 支持,
- * 在 @EnableUriAuthorize 中 {@link UriAuthorizeInterceptorAutoConfiguration}已配置, 不需要再次配置. <br>
- * &#64;UriAuthorize 注解需要 @EnableUriAuthorize 支持.<br>
- *
- * 注意: <br>
- *     <pre>
- *         &#64;PreAuthorize("hasPermission('/users', '/users:list')")
- *         // equivalent to
- *         &#64;UriAuthorize("/users:list")
- *     </pre>
- *     也就是说: 直接使用
- *     <pre>
- *         &#64;EnableGlobalMethodSecurity(prePostEnabled = true)
- *     </pre>
- *     即可.
- *     2. 修改与添加权限后一定要更新一下角色的权限:
- *     <pre>
- *         // 修改或添加权限一定要更新 updateRolesAuthorities 缓存, 有两种方式：一种发布事件，另一种是直接调用服务；推荐用发布事件(异步执行)。
- *         // 1. 推荐用发布事件(异步执行)
- *         applicationContext.publishEvent(new UpdateRolesAuthoritiesEvent(true));
- *         // 2. 直接调用服务
- *         abstractUriAuthorizeService.updateRolesAuthorities();
- *     </pre>
- * @author zyw
- * @version V1.0  Created by 2020/9/9 22:49
- */
-@SuppressWarnings({"SpringJavaAutowiredFieldsWarningInspection"})
-@RestController
-@Slf4j
-@EnableUriAuthorize
-public class PermissionController {
-
-    @Autowired
-    private UriPermissionService uriPermissionService;
-    @Autowired
-    private UmsUserDetailsService userDetailsService;
-
-
-    /**
-     * 用户注册, 默认添加角色(admin,ROLE_USER), 权限放行,不需要登录, 默认密码: admin
-     * @param mobile    mobile
-     * @return  ResponseResult
-     */
-    @GetMapping("/addUser/{mobile}")
-    public ResponseResult addUser(@PathVariable String mobile) {
-        try {
-            UserDetails userDetails = userDetailsService.registerUser(mobile);
-
-            // 测试用例, 会返回密码, 生产上禁用
-            return ResponseResult.success(null, userDetails);
-        }
-        catch (Exception e) {
-            String msg = String.format("用户注册-失败: 手机号：%s, 注册失败: %s", mobile, e.getMessage());
-            log.error(msg, e);
-            return ResponseResult.fail(ErrorCodeEnum.USER_REGISTER_FAILURE, mobile);
-        }
-    }
-
-    /**
-     * 添加 role 的 uri 的权限, role 不存在自动创建, resources 不存在自动创建
-     * @param role          role
-     * @param uri           uri
-     * @param restfulMethod request method
-     * @return  ResponseResult
-     */
-    @GetMapping("/addPermissionData/{role}")
-    public ResponseResult addPermissionData(@PathVariable String role, @NonNull String uri, @NonNull String restfulMethod) {
-        PermissionSuffixType permissionType = PermissionSuffixType.getPermissionType(restfulMethod);
-        if (permissionType == null)
-        {
-            return ResponseResult.fail(ErrorCodeEnum.PARAMETER_ERROR, restfulMethod);
-        }
-        boolean result = uriPermissionService.addUriPermission(role, uri, permissionType);
-        if (!result)
-        {
-            return ResponseResult.fail(ErrorCodeEnum.ADD_PERMISSION_FAILURE);
-        }
-
-        return ResponseResult.success();
-    }
-
-    /**
-     * 删除 role 的 uri 的权限, role 不存在自动创建, resources 不存在自动创建.<br>
-     * @param role          role
-     * @param uri           uri
-     * @param restfulMethod request method
-     * @return  ResponseResult
-     */
-    @GetMapping("/delPermissionData/{role}")
-    public ResponseResult delPermissionData(@PathVariable String role, @NonNull String uri,
-                                          @NonNull String restfulMethod) {
-        PermissionSuffixType permissionType = PermissionSuffixType.getPermissionType(restfulMethod);
-        if (permissionType == null)
-        {
-            return ResponseResult.fail(ErrorCodeEnum.PARAMETER_ERROR, restfulMethod);
-        }
-        boolean result = uriPermissionService.delUriPermission(role, uri, permissionType);
-        if (!result)
-        {
-            return ResponseResult.fail(ErrorCodeEnum.DEL_PERMISSION_FAILURE);
-        }
-
-        return ResponseResult.success();
-    }
-
-    /**
-     * 测试有 /test/permission:add 权限, 放行. <br>
-     */
-    @UriAuthorize("/test/permission/**:add")
-    @GetMapping("/test/permission/{id}")
-    public String testPermission(@PathVariable("id") String id) {
-        return "test permission: " + id;
-    }
-
-
-    /**
-     * 测试不匹配 /test/deny:add 权限, 禁止访问. <br>
-     * <pre>
-     *      // 取消 @EnableUriAuthorize, 设置ClientProperties.accessExp = "hasPermission(request, authentication)"
-     *      // 等效于下面代码
-     *      String accessExp = "hasPermission(request, authentication)";
-     *      httpSecurity.authorizeRequests().anyRequest().access(accessExp);
-     *      // 直接放行, 因为 ROLE_USER 添加了 uri="/test/deny/**" 的 "/test/deny/**:list" 权限
-     * </pre>
-     */
-    @UriAuthorize("/test/deny/**:add")
-    @GetMapping("/test/deny/{id}")
-    public String testDeny(@PathVariable("id") String id) {
-        return "test deny: " + id;
-    }
-
-    /**
-     * 此 uri 已经设置 PERMIT_ALL, 不用登录验证.<br>
-     * <pre>
-     *      // 取消 @EnableUriAuthorize, ClientProperties.accessExp = "hasPermission(request, authentication)"
-     *      String accessExp = "hasPermission(request, authentication)";
-     *      httpSecurity.authorizeRequests().anyRequest().access(accessExp);
-     *      // 直接放行 因为设置了 PERMIT_ALL,
-     * </pre>
-     *
-     * 没有注解 @UriAuthorize 直接放行. <br>
-     * 没有注解 @PreAuthorize("hasPermission('/test/pass/**', '/test/pass/**:list')") 直接访问. <br>
-     * 有注解时, 禁止访问:<br>
-     *     <pre>
-     *         &#64;PreAuthorize("hasPermission('/test/pass/**', '/test/pass/**:list')")
-     *         // equivalent to
-     *         &#64;UriAuthorize("/test/pass/**:list")
-     *     </pre>
-     */
-    @PreAuthorize("hasPermission('/test/pass/**', '/test/pass/**:list')")
-    @GetMapping("/test/pass/{id}")
-    public String testPass(@PathVariable("id") String id) {
-        return "test pass: " + id;
-    }
-
-    /**
-     * 用户的 AuthorityList("admin, ROLE_USER"),
-     * 有注解 @PreAuthorize("HAS_ROLE('admin')") 没有 admin role, 禁止访问. <br>
-     */
-    @PreAuthorize("hasRole('admin')")
-    @GetMapping("/test/role/admin/{id}")
-    public String testRoleAdmin(@PathVariable("id") String id) {
-        return "test role admin: " + id;
-    }
-
-    /**
-     * 用户的 AuthorityList("admin, ROLE_USER"),
-     * 有注解 @PreAuthorize("HAS_ROLE('USER')"), 有 USER role, 直接放行. <br>
-     */
-    @PreAuthorize("hasRole('USER')")
-    @GetMapping("/test/role/user/{id}")
-    public String testRoleUser(@PathVariable("id") String id) {
-        return "test role user: " + id;
-    }
-
-    /**
-     * 用户的 AuthorityList("admin, ROLE_USER"),
-     * 有注解 @PreAuthorize("HAS_AUTHORITY('admin')"), 有 admin authority, 直接放行. <br>
-     */
-    @PreAuthorize("hasAuthority('admin')")
-    @GetMapping("/test/auth/admin/{id}")
-    public String testRoleAuthAdmin(@PathVariable("id") String id) {
-        return "test role admin: " + id;
-    }
-
-}
-```
 
 ##### application.yml
 ```yaml
-# 此配置其实与权限设置无关. 只是 permission-example 示例用到了 jpa, 在这里配置了一下 
 server:
   port: 9090
 
@@ -337,33 +104,61 @@ spring:
 
 
 ums:
+  # 验证码配置
+  codes:
+    # 验证码缓存类型, 默认: SESSION, 可选: REDIS/SESSION
+    validate-code-cache-type: session
   client:
-     # 设置登录后返回格式(REDIRECT 与 JSON): 默认 JSON
+    # ========= 权限表达式 ==========
+    # 权限表达式, 当 enableRestfulApi=false 或者有 @EnableGlobalMethodSecurity 注释时生效, 默认为 isAuthenticated().
+    # String accessExp = "isAuthenticated()";
+    # // 配置等效与
+    # httpSecurity.authorizeRequests().anyRequest().access(isAuthenticated());
+    access-exp: isAuthenticated()
+    # 权限表达式, 当 enableRestfulApi=true 且没有 @EnableGlobalMethodSecurity 注释时生效, 默认为 hasPermission(request, authentication).
+    # hasPermission 表达式默认实现为 UriAuthoritiesPermissionEvaluator, 想自定义逻辑, 实现 PermissionEvaluator 即可替换.
+    # String accessExp = "hasPermission(request, authentication)";
+    # // 配置等效与
+    # httpSecurity.authorizeRequests().anyRequest().access(hasPermission(request, authentication));
+#    restful-access-exp: isAuthenticated()
+    restful-access-exp: hasPermission(request, authentication)
+    # 是否支持 restful Api (前后端交互接口的风格; 如: 查询(GET),添加(POST),修改(PUT),删除(DELETE)), 默认: true.
+    # 当 {@code enableRestfulApi=false} 时 {@code accessExp} 权限表达式生效,
+    # 当 {@code enableRestfulApi=true} 时 {@code restfulAccessExp} 权限表达式生效.
+    enable-restful-api: true
+    # 用户角色层级配置，默认为 空. 分隔符为:" > ". 例如: ROLE_ADMIN 拥有 ROLE_USER 与 ROLE_VISIT 权限,
+    # 可以表示为: ROLE_ADMIN > ROLE_USER > ROLE_VISIT 等价于下面的配置
+    # 权限示例请看 permission-example 示例
+    role-hierarchy:
+      - ROLE_ADMIN > ROLE_USER
+      - ROLE_USER > ROLE_VOTE
+    # 设置登录后返回格式(REDIRECT 与 JSON): 默认 JSON
     login-process-type: redirect
-    # 登录页(必须自己实现)
+    # 登录页
     login-page: /login
-    # 登录失败页(必须自己实现)
+    # 登录失败页
     failure-url: /login
-    # 登录成功页(必须自己实现)
+    # 登录成功页
     success-url: /
     # 设置登出 url, 默认为 /logout
     logout-url: /logout
-    # 设置登出后跳转的 url(必须自己实现), 默认为 /login
+    # 设置登出后跳转的 url, 默认为 /login
     logout-success-url: /login
     # 不需要认证的静态资源 urls, 例如: /resources/**, /static/**
     ignoring-urls:
       - /static/**
-    # 不需要认证的 uri(可以带 HttpMethod 后缀; 用:隔开), 例如: /user/** 或 /user/**:post, 默认为 空 Set.
     permit-urls:
       - /test/pass/**:GET
       - /addUser/**:GET
+      - /addPermissionData/**:GET
+      - /delPermissionData/**:GET
 
     # =============== login routing 功能: 解决跳转登录成功后不能跳转原始请求的问题 ===============
 
     # 是否开启根据不同的uri跳转到相对应的登录页, 默认为: false, 当为 true 时还需要配置 loginUnAuthenticationRoutingUrl 和 authRedirectSuffixCondition
     open-authentication-redirect: true
     # 当请求需要身份认证时，默认跳转的url 会根据 authJumpSuffixCondition 条件判断的认证处理类型的 url，默认实现 /authentication/require,
-    # 当 openAuthenticationRedirect = true 时生效. 
+    # 当 openAuthenticationRedirect = true 时生效.
     login-un-authentication-routing-url: /authentication/require
     # 设置 uri 相对应的跳转登录页, 例如：key=/**: value=/login.html, 用等号隔开key与value, 如: /**=/login.html, 默认为空.
     # 当 openAuthenticationRedirect = true 时生效.
@@ -377,20 +172,48 @@ ums:
       - '/social/**=/signIn.html'
 
 ---
- spring:
+spring:
   profiles: dev
   mvc:
     throw-exception-if-no-handler-found: true
-  # 权限功能: jpa 配置
+  # 此配置其实与权限设置无关. 只是 permission-example 示例用到了 jpa, 在这里配置了一下
   jpa:
-     generate-ddl: true
+    generate-ddl: true
     show-sql: true
     database: mysql
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 500
+          batch_versioned_data: true
+          order_inserts: true
+          order_updates: true
+          order_removes: true
+  thymeleaf:
+    cache: false
+#  redis:
+#    host: 192.168.88.88
+#    port: 6379
+#    password:
+#    database: 0
+#    # 连接超时的时间
+#    timeout: 10000
+#    # redis-lettuce-pool
+#    lettuce:
+#      # 会影响应用关闭是时间, dev 模式设置为 0
+#      shutdown-timeout: PT0S
+#      pool:
+#        max-active: 8
+#        max-wait: PT10S
+#        max-idle: 8
+#        min-idle: 1
 
+logging:
+  config: classpath:logback-spring.xml
 
 debug: true
 
 server:
-   servlet:
-     context-path: /demo
+  servlet:
+    context-path: /demo
 ```
