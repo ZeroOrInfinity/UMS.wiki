@@ -3,7 +3,26 @@
 <dependency>
     <groupId>top.dcenter</groupId>
     <artifactId>ums-core-spring-boot-starter</artifactId>
-    <version>latest</version>
+    <version>${top.dcenter.version}</version>
+</dependency>
+
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-thymeleaf</artifactId>
+</dependency>
+
+<dependency>
+    <groupId>org.projectlombok</groupId>
+    <artifactId>lombok</artifactId>
+</dependency>
+
+<!-- 第三方授权登录默认会按照下面的优先级自行寻找一种 HTTP 工具依赖，java 11 HttpClient -> OkHttp3 -> apache HttpClient -> hutool-http
+     示例使用 apache HttpClient .
+     注意: 如果是 JDK11 则不需要此依赖-->
+<dependency>
+    <groupId>org.apache.httpcomponents</groupId>
+    <artifactId>httpclient</artifactId>
+    <version>4.5.12</version>
 </dependency>
 ```
 ### 2. config:  
@@ -41,16 +60,16 @@ spring:
 ums:
   # ================ 第三方授权登录相关配置 ================
   oauth:
-    # 是否支持第三方授权登录功能, 默认: true
+    # 是否支持第三方授权登录功能, 默认: 空, 必须明确配置是否支持
     enabled: true
-    # 第三方服务商: providerId, 支持所有 JustAuth 支持的第三方授权登录, 目前有 32 家第三方授权登录
+    # 第三方服务商: providerId
     github:
       # 根据是否有设置 clientId 来动态加载相应 JustAuth 的 AuthXxxRequest
       client-id: 4d4ee00e82f669f2ea8d
       client-secret: 953ddbe871a08d6924053531e89ecc01d87195a8
     gitee:
       client-id: dcc38c801ee88f43cfc1d5c52ec579751c12610c37b87428331bd6694056648e
-      client-secret: e60a110a2f6e7c930c2d416f802bec6061e19bfa0ceb0df9f6b182b05d8f5a58
+      client-secret: f7384969d0e93088cdab546a1cea026442c16e2476cedec02e202cc89ee773ae
     # 第三方登录授权登录 url 前缀, 不包含 ServletContextPath，默认为 /auth2/authorization.
     auth-login-url-prefix: /auth2/authorization
     # 第三方登录回调处理 url 前缀 ，也就是 RedirectUrl 的前缀, 不包含 ServletContextPath，默认为 /auth2/login.
@@ -64,8 +83,19 @@ ums:
       # 用于国外网站代理(HttpClient)超时, 默认 PT15S
       foreign-timeout: PT150S
 
-  # ================ 密码登录, session, remember-me, csrf等配置 ================
   client:
+    # ========= 放行权限 ==========
+    # 权限表达式, 当 enableRestfulApi=true 且没有 @EnableGlobalMethodSecurity 注释时生效, 默认为 hasPermission(request, authentication).
+    # hasPermission 表达式默认实现为 UriAuthoritiesPermissionEvaluator, 想自定义逻辑, 实现 PermissionEvaluator 即可替换.
+    # String accessExp = "hasPermission(request, authentication)";
+    # // 配置等效与
+    # httpSecurity.authorizeRequests().anyRequest().access(hasPermission(request, authentication));
+    restful-access-exp: permitAll()
+    # 是否支持 restful Api (前后端交互接口的风格; 如: 查询(GET),添加(POST),修改(PUT),删除(DELETE)), 默认: true.
+    # 当 {@code enableRestfulApi=false} 时 {@code accessExp} 权限表达式生效,
+    # 当 {@code enableRestfulApi=true} 时 {@code restfulAccessExp} 权限表达式生效.
+    enable-restful-api: true
+    # ================ 密码登录, session, remember-me, csrf等配置 ================
     # 设置登录后返回格式(REDIRECT 与 JSON): 默认 JSON
     login-process-type: redirect
     # 登录页(必须自己实现)
@@ -146,18 +176,53 @@ server:
   port: 9090
   servlet:
     context-path: /demo
+
+logging:
+  config: classpath:logback-spring.xml
 ```
+
+### logback-spring.xml
+```xml
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml" />
+
+    <!-- 控制台 -->
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <!-- 日志格式 -->
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level ${PID:- } --- [%thread] %X{MDC_TRACE_ID} %logger[%L] - %msg%n</pattern>
+            <charset>utf-8</charset>
+        </encoder>
+        <!--此日志appender是为开发使用，只配置最底级别，控制台输出的日志级别是大于或等于此级别的日志信息-->
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <!-- 只有这个日志权限才能看，sql语句 -->
+            <level>DEBUG</level>
+        </filter>
+    </appender>
+    <root level="INFO">
+        <appender-ref ref="CONSOLE" />
+    </root>
+    <logger name="top.dcenter" level="INFO" additivity="false">
+        <appender-ref ref="STDOUT"/>
+    </logger>
+    <logger name="demo" level="INFO" additivity="false">
+        <appender-ref ref="STDOUT"/>
+    </logger>
+</configuration>
+```
+
 ### 3. 实现(implement) UmsUserDetailsService 接口等:
 #### UserDetailsService.java
 ```java
-package top.dcenter.ums.security.core.demo.service;
-
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import me.zhyd.oauth.model.AuthUser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.lang.NonNull;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.userdetails.User;
@@ -166,12 +231,15 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletWebRequest;
 import top.dcenter.ums.security.common.enums.ErrorCodeEnum;
 import top.dcenter.ums.security.core.api.service.UmsUserDetailsService;
 import top.dcenter.ums.security.core.exception.RegisterUserFailureException;
 import top.dcenter.ums.security.core.exception.UserNotExistException;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -179,7 +247,7 @@ import java.util.List;
  *  1. 用于第三方登录与手机短信登录逻辑。<br><br>
  *  2. 用于用户密码登录逻辑。<br><br>
  *  3. 用户注册逻辑。<br><br>
- * @author zyw
+ * @author YongWu zheng
  * @version V1.0  Created by 2020/9/20 11:06
  */
 @Service
@@ -322,7 +390,7 @@ public class UserDetailsServiceImpl implements UmsUserDetailsService {
 
     }
 
-        @Override
+    @Override
     public UserDetails registerUser(@NonNull AuthUser authUser, @NonNull String username, @NonNull String defaultAuthority,
                                     String decodeState) throws RegisterUserFailureException {
 
@@ -334,7 +402,9 @@ public class UserDetailsServiceImpl implements UmsUserDetailsService {
         final RequestAttributes requestAttributes = RequestContextHolder.getRequestAttributes();
         // 假设 decodeState 就是 redirectUrl, 我们直接把 redirectUrl 设置到 request 上
         // 后续经过成功处理器时直接从 requestAttributes.getAttribute("redirectUrl", RequestAttributes.SCOPE_REQUEST) 获取并跳转
-        requestAttributes.setAttribute("redirectUrl", decodeState, RequestAttributes.SCOPE_REQUEST);
+        if (requestAttributes != null) {
+            requestAttributes.setAttribute("redirectUrl", decodeState, RequestAttributes.SCOPE_REQUEST);
+        }
         // 当然 decodeState 也可以传递从前端传到后端的用户信息, 注册到本地用户
 
         List<GrantedAuthority> grantedAuthorities = AuthorityUtils.commaSeparatedStringToAuthorityList(defaultAuthority);
@@ -371,23 +441,6 @@ public class UserDetailsServiceImpl implements UmsUserDetailsService {
         return User.withUserDetails(userDetails).build();
     }
 
-    /**
-     * {@link #existedByUsernames(String...)} usernames 生成规则.
-     * 如需自定义重新实现此逻辑
-     * @param authUser     第三方用户信息
-     * @return  返回一个 username 数组
-     */
-    @Override
-    public String[] generateUsernames(AuthUser authUser) {
-        return new String[]{
-                authUser.getUsername(),
-                // providerId = authUser.getSource()
-                authUser.getUsername() + "_" + authUser.getSource(),
-                // providerUserId = authUser.getUuid()
-                authUser.getUsername() + "_" + authUser.getSource() + "_" + authUser.getUuid()
-        };
-    }
-
     @Override
     public List<Boolean> existedByUsernames(String... usernames) throws UsernameNotFoundException {
         // ... 在本地账户上查询 userIds 是否已被使用
@@ -410,11 +463,58 @@ public class UserDetailsServiceImpl implements UmsUserDetailsService {
 }
 
 ```
+### DemoUriAuthorizeServiceImpl.java
+```java
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import top.dcenter.ums.security.common.enums.ErrorCodeEnum;
+import top.dcenter.ums.security.core.api.permission.service.AbstractUriAuthorizeService;
+import top.dcenter.ums.security.core.vo.ResponseResult;
+
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+
+import static top.dcenter.ums.security.core.util.AuthenticationUtil.responseWithJson;
+
+/**
+ * @author YongWu zheng
+ * @version V2.0  Created by 2020/11/11 17:09
+ */
+@Slf4j
+public class DemoUriAuthorizeServiceImpl extends AbstractUriAuthorizeService {
+
+    @SuppressWarnings("SpringJavaAutowiredMembersInspection")
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Override
+    public void handlerError(int status, HttpServletResponse response) {
+
+        try
+        {
+            responseWithJson(response, status, objectMapper.writeValueAsString(ResponseResult.fail(ErrorCodeEnum.PERMISSION_DENY)));
+        }
+        catch (IOException e)
+        {
+            log.error(String.format("权限控制错误响应异常: status=%s, error=%s", status, e.getMessage()), e);
+        }
+    }
+
+    @Override
+    public Map<String, Map<String, Set<String>>> getRolesAuthorities() {
+        // do nothing 具体看 permission-example 的 demo.permission.service.impl.UriAuthorizeServiceImpl
+        return new HashMap<>(0);
+    }
+
+}
+```
 
 #### UserController.java
 ```java
-package top.dcenter.ums.security.core.demo.controller;
-
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -424,19 +524,17 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
-import top.dcenter.ums.security.core.permission.config.EnableUriAuthorize;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /**
  *
- * @author zyw
+ * @author YongWu zheng
  * @version V1.0  Created by 2020/9/20 20:04
  */
 @Controller
 @Slf4j
-@EnableUriAuthorize()
 public class UserController {
 
     @GetMapping("/login")
