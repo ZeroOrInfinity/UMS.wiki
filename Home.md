@@ -1,8 +1,10 @@
 ![JDK](https://img.shields.io/badge/JDK-11-green.svg)![Maven](https://img.shields.io/badge/Maven-3.6.3-green.svg)![MySQL](https://img.shields.io/badge/MySQL-5.7.27-green.svg)![Redis](https://img.shields.io/badge/Redis-5.0.3-green.svg)![SpringBoot](https://img.shields.io/badge/SpringBoot-2.3.4-green.svg)![SpringSecurity](https://img.shields.io/badge/SpringSecurity-5.3.5-green.svg)![SpringSecurity](https://img.shields.io/badge/SpringSession-2.3.1-green.svg)![SpringSocial](https://img.shields.io/badge/SpringSocial-1.1.6-green.svg)![license](https://img.shields.io/badge/license-MIT-yellow.svg)
 
-用户管理脚手架([github](https://github.com/ZeroOrInfinity/UMS) | [gitee](https://gitee.com/pcore/UMS))集成：验证码、手机登录、支持qq,weibo,weixin,gitee第三方登录(自动注册，绑定与解绑)、基于 RBAC 的 uri 访问权限控制功能、通过统一的回调地址入口实现多回调地址的路由功能、签到等功能。通过配置与实现两三个 API 接口就可以实现上述功能，实现快速开发，只需要专注于业务逻辑。
+用户管理脚手架([github](https://github.com/ZeroOrInfinity/UMS) | [gitee](https://gitee.com/pcore/UMS))集成：用户密码登录、手机登录、支持 JustAuth 支持的所有第三方授权登录、验证码、基于 RBAC 的访问权限控制功能、JWT、SLF4J-MDC、签到等功能.
+通过配置文件与实现 **用户服务, 短信发送服务, 获取角色权限服务** 三个 API 接口就可以实现上述功能，实现快速开发，只需要专注于业务逻辑.
 
-User management scaffolding, integration: validate code, mobile login, OAuth2(automatic registration, binding and unbinding), RBAC-based uri access control function, routing function of multiple callback addresses through a unified callback address entry, and sign etc... 
+User management scaffolding, integration: User password login, mobile login, OAuth2 login(Based on JustAuth), jwt
+, validate code(image, sms, sliderCode), RBAC, SLF4J-MDC, sign etc...
 
 
 ![ums-arch](https://github.com/ZeroOrInfinity/UMS/blob/master/doc/ums-arch.png?raw=true)
@@ -13,10 +15,11 @@ User management scaffolding, integration: validate code, mobile login, OAuth2(au
   - 第三方登录功能(qq,weibo,weixin,gitee)，登录后自动注册(auto signUp)，与用户账号绑定与解绑(binding and unbinding)。
   - 登录路由功能 (login routing)
   - 统一回调地址路由功能(Unified callback address routing function)。
-  - 访问权限控制功能(Access control function)。
+  - 访问权限控制功能, 支持多租户(Access control function, support multi tenancy)。
   - 简化 session、remember me、crsf 等配置(Simplify session、remember me、srsf etc configuration)。
   - 根据设置的响应方式（JSON 与 REDIRECT）返回 json 或 html 数据。
   - 签到功能(sign)。
+  - 支持基于 SLF4J MDC 机制的日志链路追踪功能。
   
 ### 模块功能 
   | **模块**   | **功能**                                                         |
