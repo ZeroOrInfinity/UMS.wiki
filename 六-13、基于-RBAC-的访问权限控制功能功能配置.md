@@ -111,6 +111,23 @@ ums:
   codes:
     # 验证码缓存类型, 默认: SESSION, 可选: REDIS/SESSION
     validate-code-cache-type: session
+    # 短信验证码
+    sms:
+      # 设置需要短信验证码认证的 uri(必须是非 GET 请求)，多个 uri 用 “，”号分开支持通配符，如：/hello,/user/*；默认为 /authentication/form
+      auth-urls:
+        - /authentication/mobile
+      request-param-mobile-name: mobile
+      request-param-sms-code-name: smsCode
+
+  # ================ 手机登录配置 ================
+  mobile:
+    login:
+      # 手机验证码登录是否开启, 默认 false，
+      # 手机验证码登录开启后 必须配置 ums.codes.sms.auth-urls=/authentication/mobile
+      sms-code-login-is-open: true
+      # 手机验证码登录请求处理url, 默认 /authentication/mobile
+      login-processing-url-mobile: /authentication/mobile
+
   client:
     # ========= 权限表达式 ==========
     # 权限表达式, 当 enableRestfulApi=false 或者有 @EnableGlobalMethodSecurity 注释时生效, 默认为 isAuthenticated().
@@ -136,6 +153,13 @@ ums:
       - ROLE_USER > ROLE_VOTE
     # 设置登录后返回格式(REDIRECT 与 JSON): 默认 JSON
     login-process-type: redirect
+    # 一级域名(不包括二级域名) 例如:
+    #       domain: www.example.com -> topDomain: example.com
+    #       domain: www.example.com.cn -> topDomain: example.com.cn
+    #       domain: aaa.bbb.example.net -> topDomain: example.net
+    # 测试时用的 IP 或 localhost 直接原样设置就行.
+    # 在应用启动时通过 SecurityAutoConfiguration 自动注入 MvcUtil 字段 topDomain 中. 如在设置跨域 cookie 时可以通过 MvcUtil.getTopDomain() 方法获取.
+    topDomain: localhost
     # 登录页
     login-page: /login
     # 登录失败页
@@ -152,8 +176,8 @@ ums:
     permit-urls:
       - /test/pass/**:GET
       - /addUser/**:GET
+      - /addResource/**:GET
       - /addPermissionData/**:GET
-      - /delPermissionData/**:GET
 
     # =============== login routing 功能: 解决跳转登录成功后不能跳转原始请求的问题 ===============
 
@@ -193,6 +217,8 @@ spring:
           order_inserts: true
           order_updates: true
           order_removes: true
+    hibernate:
+      ddl-auto: update
   thymeleaf:
     cache: false
 #  redis:
@@ -220,4 +246,5 @@ logging:
 server:
   servlet:
     context-path: /demo
+
 ```
