@@ -9,6 +9,7 @@ ums:
     # 实现 BasedRememberMeTokenRepositoryFactory 可以自定义缓存方式
     remember-me:
       remember-me-timeout: P14D
+      # 自定义 RememberMeServices 时, 此配置失效
       remember-me-cookie-name: rememberMe
       remember-me-parameter: rememberMe
       # 当为 true 时 rememberMe 只能用于 https, 默认为 false
