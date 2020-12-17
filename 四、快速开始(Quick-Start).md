@@ -3,7 +3,7 @@
 <dependency>
     <groupId>top.dcenter</groupId>
     <artifactId>ums-core-spring-boot-starter</artifactId>
-    <version>[2.1.3,)</version>
+    <version>[2.2.0,)</version>
 </dependency>
 
 <dependency>
@@ -819,15 +819,4 @@ public class UserController {
     <title>index</title>
 </head>
 <body>
-hello <span th:text="${username}">world!</span><br>
-roles: <span th:text="${roles}"/>
-    <!-- 通过 th:action 的方式支持 csrf 或者 添加隐藏域<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/> -->
-    <form th:action="@{/logout?logout}" method="post">
-        <input type="submit" value="退出登录post"/>
-    </form>
-</body>
-</html>
-```
-### 5. 访问前端页面
-- 浏览器访问 `http://localhost:9090/demo/login`, 至此集成了：登录校验，验证码、手机登录、第三方登录(JustAuth)、基于 RBAC 的 uri 访问权限控制功能, 签到等功能; 实现快速开发。
-- 此 `Quick Start` 代码在 `demo 模块` -> [quickStart](https://github.com/ZeroOrInfinity/UMS/tree/master/demo/quickStart), 其他功能的详细配置说明参照: [Configurations](https://github.com/ZeroOrInfinity/UMS/wiki/%E5%85%AD-1%E3%80%81%E5%9F%BA%E6%9C%AC%E5%8A%9F%E8%83%BD%E9%85%8D%E7%BD%AE)。
+hello <span th:text
