@@ -83,7 +83,8 @@ ums:
       # 用于国外网站代理(HttpClient)超时, 默认 PT15S
       foreign-timeout: PT150S
 
-  client:
+  # RBAC 权限访问控制
+  rbac:
     # ========= 放行权限 ==========
     # 权限表达式, 当 enableRestfulApi=true 且没有 @EnableGlobalMethodSecurity 注释时生效, 默认为 hasPermission(request, authentication).
     # hasPermission 表达式默认实现为 UriAuthoritiesPermissionEvaluator, 想自定义逻辑, 实现 PermissionEvaluator 即可替换.
@@ -95,6 +96,8 @@ ums:
     # 当 {@code enableRestfulApi=false} 时 {@code accessExp} 权限表达式生效,
     # 当 {@code enableRestfulApi=true} 时 {@code restfulAccessExp} 权限表达式生效.
     enable-restful-api: true
+
+  client:
     # ===================
     # 一级域名(不包括二级域名) 例如:
     #       domain: www.example.com -> topDomain: example.com
