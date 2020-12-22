@@ -125,7 +125,7 @@ ums:
     # 是否支持 jwt, 默认: false
     enable: true
     # JWT 的有效期, 默认: 1 小时
-    timeout: PT3600S
+    timeout: PT1H
     # 授权服务器的时钟与资源服务器的时钟可能存在偏差, 设置时钟偏移量以消除不同服务器间的时钟偏差的影响, 默认: 0 秒.
     # 注意: 此默认值适合 "单服务器" 应用, "多服务器" 应用请更改此值
     clock-skew: PT0S
@@ -145,7 +145,7 @@ ums:
     jks-password: 123456
     # Use the given signing algorithm . The value should be one of RS256, RS384, RS512, HS256, HS384, or HS512 . 默认: RS256
     jws-algorithms: RS256
-    # 该JWT的签发者, 必须是 URL
+    # 该JWT的签发者, 必须是 URL, 根据是否需要设置
     iss: http://localhost:9090/demo/
     bearer:
       # 是否支持从 form encoded body parameter 传递参数名称为 bearerTokenParameterName 的 bearer token 或传递参数名称为
@@ -180,8 +180,8 @@ ums:
       # 2. 目前 allowFormEncodedBodyParameter, allowUriQueryParameter 属性还不能配置, 默认都为 false, refreshTokenParameterName 总是失效.
       refresh-token-parameter-name: refresh_token
     cache:
-      # JWT 黑名单缓存前缀, 默认: JWT:CACHE:BLACKLIST:
-      blacklist-prefix: 'JWT:CACHE:BLACKLIST:'
+      # JWT 黑名单缓存前缀, 默认: JWT:BLACKLIST:
+      blacklist-prefix: 'JWT:BLACKLIST:'
       # JWT refresh token 缓存前缀, 默认: JWT:refreshToken:
       refresh-token-prefix: 'JWT:refreshToken:'
       # JWT refresh token ttl(有效期), 默认: 30 天
