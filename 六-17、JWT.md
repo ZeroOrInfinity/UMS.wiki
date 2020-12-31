@@ -125,15 +125,25 @@ ums:
     # 是否支持 jwt, 默认: false
     enable: true
     # JWT 的有效期, 默认: 1 小时
-    timeout: PT1H
+    timeout: PT3600S
     # 授权服务器的时钟与资源服务器的时钟可能存在偏差, 设置时钟偏移量以消除不同服务器间的时钟偏差的影响, 默认: 0 秒.
     # 注意: 此默认值适合 "单服务器" 应用, "多服务器" 应用请更改此值
     clock-skew: PT0S
     # 通过 refreshToken 获取 JWT uri, 默认: /jwt/refreshToken
+    # 注意: 当 exposeRefreshTokenUri=true 时才生效
     jwt-by-refresh-token-uri: /jwt/refreshToken
-    # JWT 剩余的有效期间隔小于此值后自动刷新 JWT, 此配置在 {@link JwtRefreshHandlerPolicy#AUTO_RENEW} 时有效, 默认: 600 秒
+    # 是否曝露 jwtByRefreshTokenUri, 默认: false
+    expose-refresh-token-uri: true
+    # 当 JwtRefreshHandlerPolicy.AUTO_RENEW 时, JWT 剩余的有效期间隔小于此值后自动刷新 JWT;
+    # 当 JwtRefreshHandlerPolicy.REFRESH_TOKEN 时, JWT 剩余的有效期间隔小于此值后通过 refreshToken 才会刷新新的 JWT,
+    # 否则直接返回旧的 JWT. 默认: 600 秒.
     remaining-refresh-interval: PT600S
+    # jwt userId 的 claimName, 默认: sub
+    jwt-user-id-claim-name: userId
     # ========= JWK 相关 =========
+    # 用于 JWT 的 HMAC protection 的 secret, 字符长度必须大于等于 32; 当设置此属性时, 属性 jwsAlgorithms 必须是 HS256, HS384, HS512 中的一个.
+    # 注意: 属性 macsSecret 与 jksKeyPairLocation 同时配置, jksKeyPairLocation 属性优于 macsSecret.
+    macs-secret:
     # 是否曝露 jwk-set-uri, 默认: false.  如果为 true, 需要实现 JwkEndpointPermissionService 权限服务接口
     expose-jwk-set-uri: true
     # 密钥键值对(KeyPair)的别名
