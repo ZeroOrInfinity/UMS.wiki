@@ -2,8 +2,8 @@
 ```xml
 <dependency>
     <groupId>top.dcenter</groupId>
-    <artifactId>ums-core-spring-boot-starter</artifactId>
-    <version>[2.2.0,)</version>
+    <artifactId>ums-spring-boot-starter</artifactId>
+    <version>[2.2.2,)</version>
 </dependency>
 
 <dependency>
