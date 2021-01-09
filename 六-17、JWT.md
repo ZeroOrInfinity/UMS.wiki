@@ -1,3 +1,7 @@
+# jwt 流程图
+![jwt-session流程图](https://github.com/ZeroOrInfinity/UMS/blob/master/doc/jwt-session流程图.png?raw=true)
+![纯jwt流程图](https://github.com/ZeroOrInfinity/UMS/blob/master/doc/纯jwt流程图.png?raw=true)
+
 # 使用 JWT 注意事项:
 
 1\. 通过 ajax 认证与刷新 jwt, 推荐 `ums.client.login-process-type` 设置 `LoginProcessType.JSON`, 这样通过 form POST 提交认证与刷新 jwt, 不需要处理因跳转目标 `url` 时处理 `jwt` 与 `refreshToken`. 减少复杂度.
