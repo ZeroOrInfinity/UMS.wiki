@@ -164,9 +164,7 @@ ums:
     jks-password: 123456
     # 密钥键值对(KeyPair)的别名
     jks-alias: zyw
-    # 于 JWT 的 HMAC protection 的 secret, 字符长度必须大于等于 32; 当设置此属性时, 属性 jwsAlgorithms 必须是 HS256, HS384, HS512 中的一个.
-    # 注意: 属性 macsSecret 与 jksKeyPairLocation 同时配置, jksKeyPairLocation 属性优于 macsSecret.
-    macs-secret:
+
 
     # ========= ClaimSet 相关 =========
 
