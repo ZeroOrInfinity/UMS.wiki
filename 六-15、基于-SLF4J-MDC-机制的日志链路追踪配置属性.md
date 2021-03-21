@@ -16,3 +16,5 @@ ums:
       - /**/*.html
       - /**/*.css
 ```
+
+- 支持微服务之间传递日志链路追踪 ID, 请求微服务时在请求头添加: headerKey=MDC_KEY, headerValue=MDC 日志链路追踪 ID.
